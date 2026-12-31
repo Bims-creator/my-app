@@ -9,6 +9,7 @@ export function MobileForm({ customerId, mobile }: { customerId: string; mobile:
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(mobile ?? "");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (!editing) {
     return (
@@ -27,17 +28,19 @@ export function MobileForm({ customerId, mobile }: { customerId: string; mobile:
   const save = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
-    await createClient()
+    setError(null);
+    const { error } = await createClient()
       .from("customers")
       .update({ mobile: value.trim() || null })
       .eq("id", customerId);
     setSaving(false);
+    if (error) return setError("Couldn't save the number. Please try again.");
     setEditing(false);
     router.refresh();
   };
 
   return (
-    <form onSubmit={save} className="mt-4 flex gap-2">
+    <form onSubmit={save} className="mt-4 flex flex-wrap gap-2">
       <input
         type="tel"
         inputMode="tel"
@@ -52,6 +55,11 @@ export function MobileForm({ customerId, mobile }: { customerId: string; mobile:
       <button disabled={saving} className="press h-12 min-w-24 rounded-control bg-brand px-5 font-semibold text-cream">
         {saving ? "Saving…" : "Save"}
       </button>
+      {error && (
+        <p role="alert" className="basis-full text-sm font-medium text-owed">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

@@ -8,10 +8,13 @@ export default async function ChatPage() {
   const supabase = await createClient();
   const since = new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString();
 
-  const [{ data: balances }, { data: recent }] = await Promise.all([
+  const [{ data: balances, error: balancesError }, { data: recent, error: recentError }] = await Promise.all([
     supabase.from("customer_balances").select("id, name, mobile, balance_pence, next_due, last_activity"),
     supabase.from("entries").select("*").gte("created_at", since).order("created_at"),
   ]);
+  // Never fall back to an empty slate: "nobody owes you anything" would be wrong.
+  const failed = balancesError ?? recentError;
+  if (failed) throw new Error(`Couldn't load the slate: ${failed.message}`);
 
   const customers = (balances ?? []) as CustomerBalance[];
   const today = londonDate();

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertCircle, ChevronRight } from "lucide-react";
+import { AlertCircle, ChevronRight, Download } from "lucide-react";
 import { plural, pounds, shortDate, type CustomerBalance } from "@/lib/format";
 
 // Who owes me: overdue first, then the biggest debts. Paid-up customers go quiet at the bottom.
@@ -87,6 +87,21 @@ export function OwesList({ customers, today }: { customers: CustomerBalance[]; t
           </Link>
         </div>
       )}
+
+      <section className="mt-10 border-t pt-4">
+        <h2 className="font-semibold">Your records</h2>
+        <p className="text-sm text-muted-foreground">
+          Every sale and payment, as a file that opens in Excel or Google Sheets. Handy for your tax return.
+        </p>
+        {/* A plain link, not next/link: it's a file download, not a page. */}
+        <a
+          href="/export"
+          download
+          className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand underline underline-offset-4"
+        >
+          <Download className="h-4 w-4" aria-hidden /> Download my records
+        </a>
+      </section>
     </main>
   );
 }
