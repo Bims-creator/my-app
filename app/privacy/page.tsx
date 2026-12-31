@@ -28,9 +28,9 @@ export default function PrivacyPage() {
 
       <main className="mx-auto max-w-3xl px-5 pb-16 pt-6">
         <h1 className="font-display text-4xl font-bold tracking-tight">Privacy</h1>
-        <p className="mt-2 text-muted-foreground">Last updated 25 October 2026</p>
+        <p className="mt-2 text-muted-foreground">Last updated 31 December 2026</p>
         <p className={p}>
-          Tally is a pilot being built by Group 7 on the Hiram Initiative&apos;s Beginner to Builder programme. This
+          Tally is a pilot being built on the Hiram Initiative&apos;s Beginner to Builder programme. This
           page explains, in plain words, what we keep and why.
         </p>
 
