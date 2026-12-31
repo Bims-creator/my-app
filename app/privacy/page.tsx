@@ -101,8 +101,9 @@ export default function PrivacyPage() {
 
         <h2 className={h2}>Keeping and deleting</h2>
         <p className={p}>
-          We keep your records while you use Tally. You can delete any entry yourself. To delete your whole account
-          and everything in it, contact us and we&apos;ll do it.
+          We keep your records while you use Tally. You can change or delete any entry, or a whole customer, yourself:
+          open the customer under Who owes me. You can download all your records as a spreadsheet file from the same
+          page. To delete your whole account and everything in it, contact us and we&apos;ll do it.
         </p>
 
         <h2 className={h2}>Contact</h2>

@@ -6,6 +6,9 @@ import type { Draft } from "@/lib/parse";
 import { pounds, type CustomerBalance } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
+// What the chat needs to undo a save: the entry, and the customer if this save created them.
+export type SavedEntry = { message: string; entryId: string; newCustomerId: string | null };
+
 // Every field is editable. Nothing is saved until the trader taps Save.
 export function ConfirmCard({
   draft,
@@ -18,7 +21,7 @@ export function ConfirmCard({
   sourceText: string;
   customers: CustomerBalance[];
   onCancel: () => void;
-  onSaved: (message: string) => void;
+  onSaved: (saved: SavedEntry) => void;
 }) {
   const [kind, setKind] = useState(draft.kind);
   const [customer, setCustomer] = useState(draft.customer);
@@ -43,8 +46,11 @@ export function ConfirmCard({
 
     let existing = customers.find((c) => c.name.toLowerCase() === name.toLowerCase());
     let customerId = existing?.id;
+    let newCustomerId: string | null = null;
     if (!customerId) {
       let { data, error } = await supabase.from("customers").insert({ name }).select("id").single();
+      // Only a customer this save created goes again on Undo.
+      if (!error && data) newCustomerId = data.id;
       if (error?.code === "23505") {
         // Same name added from another tab since this page loaded: use that customer.
         ({ data, error } = await supabase.from("customers").select("id").ilike("name", name).single());
@@ -58,27 +64,35 @@ export function ConfirmCard({
       existing = undefined;
     }
 
-    const { error } = await supabase.from("entries").insert({
-      customer_id: customerId,
-      kind,
-      item: kind === "sale" ? item.trim() || null : null,
-      quantity: kind === "sale" ? qty : null,
-      amount_pence: amountPence,
-      paid: kind === "payment" ? true : paid,
-      due_date: owes && dueDate ? dueDate : null,
-      source_text: sourceText.slice(0, 500),
-    });
+    const { data: entry, error } = await supabase
+      .from("entries")
+      .insert({
+        customer_id: customerId,
+        kind,
+        item: kind === "sale" ? item.trim() || null : null,
+        quantity: kind === "sale" ? qty : null,
+        amount_pence: amountPence,
+        paid: kind === "payment" ? true : paid,
+        due_date: owes && dueDate ? dueDate : null,
+        source_text: sourceText.slice(0, 500),
+      })
+      .select("id")
+      .single();
     setSaving(false);
-    if (error) {
+    if (error || !entry) {
       setError("Couldn't save that. Please try again.");
       return;
     }
 
     const before = existing?.balance_pence ?? 0;
     const after = before + (owes ? amountPence : kind === "payment" ? -amountPence : 0);
-    if (kind === "sale" && paid) onSaved(`Saved. ${name} paid ${pounds(amountPence)}.`);
-    else if (after > 0) onSaved(`Saved. ${name} now owes you ${pounds(after)}.`);
-    else onSaved(`Saved. ${name} is all paid up.`);
+    const message =
+      kind === "sale" && paid
+        ? `Saved. ${name} paid ${pounds(amountPence)}.`
+        : after > 0
+          ? `Saved. ${name} now owes you ${pounds(after)}.`
+          : `Saved. ${name} is all paid up.`;
+    onSaved({ message, entryId: entry.id, newCustomerId });
   };
 
   return (

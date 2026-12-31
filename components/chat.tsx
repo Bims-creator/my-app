@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { parseMessage, type Draft } from "@/lib/parse";
 import { entryDetail, pounds, type CustomerBalance, type Entry } from "@/lib/format";
 import { loadSampleData } from "@/lib/sample-data";
-import { ConfirmCard } from "@/components/confirm-card";
+import { ConfirmCard, type SavedEntry } from "@/components/confirm-card";
 import { cn } from "@/lib/utils";
 
 // Minimal types for the browser's built-in speech-to-text (Chrome, Safari).
@@ -36,7 +36,8 @@ export function Chat({ customers, todays }: { customers: CustomerBalance[]; toda
   const [sourceText, setSourceText] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [draftId, setDraftId] = useState(0);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useState<SavedEntry | null>(null);
+  const [undoing, setUndoing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceOk, setVoiceOk] = useState(false);
@@ -100,9 +101,24 @@ export function Chat({ customers, todays }: { customers: CustomerBalance[]; toda
     rec.start();
   };
 
-  const onSaved = (message: string) => {
+  const onSaved = (entry: SavedEntry) => {
     setDraft(null);
-    setSaved(message);
+    setSaved(entry);
+    router.refresh();
+  };
+
+  // Takes back the last save, including a customer that save created.
+  const undo = async () => {
+    if (!saved) return;
+    setUndoing(true);
+    const supabase = createClient();
+    const { error } = saved.newCustomerId
+      ? await supabase.from("customers").delete().eq("id", saved.newCustomerId)
+      : await supabase.from("entries").delete().eq("id", saved.entryId);
+    setUndoing(false);
+    if (error) return setNotice("Couldn't undo that. Open the customer under Who owes me to change it.");
+    setSaved(null);
+    setNotice("Undone. That entry is off your slate.");
     router.refresh();
   };
 
@@ -172,7 +188,19 @@ export function Chat({ customers, todays }: { customers: CustomerBalance[]; toda
             />
           </>
         )}
-        {saved && <Bubble from="tally" strong>{saved}</Bubble>}
+        {saved && (
+          <Bubble from="tally" strong>
+            {saved.message}{" "}
+            <button
+              type="button"
+              onClick={undo}
+              disabled={undoing}
+              className="inline-flex min-h-11 items-center font-semibold text-brand underline underline-offset-4"
+            >
+              {undoing ? "Undoing…" : "Undo"}
+            </button>
+          </Bubble>
+        )}
         {notice && <Bubble from="tally">{notice}</Bubble>}
         <div ref={bottomRef} />
       </div>

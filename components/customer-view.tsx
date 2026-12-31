@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { AlertCircle, ChevronLeft } from "lucide-react";
-import { entryDetail, pounds, shortDate, type CustomerBalance, type Entry } from "@/lib/format";
+import { pounds, shortDate, type CustomerBalance, type Entry } from "@/lib/format";
 import { ReminderButton } from "@/components/reminder-button";
 import { MobileForm } from "@/components/mobile-form";
+import { EntryRow } from "@/components/entry-row";
+import { CustomerActions } from "@/components/customer-actions";
 
 export function CustomerView({
   customer: c,
@@ -59,31 +61,15 @@ export function CustomerView({
         <p className="mt-1 text-sm text-muted-foreground">Nothing recorded yet.</p>
       ) : (
         <ul className="mt-2 divide-y border-y">
-          {history.map((e) => {
-            const owes = e.kind === "sale" && !e.paid;
-            return (
-              <li key={e.id} className="flex items-start justify-between gap-3 py-3">
-                <div className="min-w-0">
-                  <p className="break-words">{entryDetail(e)}</p>
-                  <p className="text-sm text-muted-foreground">{shortDate(e.created_at)}</p>
-                </div>
-                <p
-                  className={
-                    "shrink-0 font-semibold tabular-nums " +
-                    (e.kind === "payment" ? "text-brand" : owes ? "text-owed" : "")
-                  }
-                >
-                  {e.kind === "payment" ? "−" : ""}
-                  {pounds(e.amount_pence)}
-                </p>
-              </li>
-            );
-          })}
+          {history.map((e) => (
+            <EntryRow key={e.id} entry={e} />
+          ))}
         </ul>
       )}
       <p className="mt-4 text-sm text-muted-foreground">
         To record a payment, go to Record a sale and say &ldquo;{c.name} paid me £20&rdquo;.
       </p>
+      <CustomerActions customerId={c.id} name={c.name} entryCount={history.length} />
     </main>
   );
 }
